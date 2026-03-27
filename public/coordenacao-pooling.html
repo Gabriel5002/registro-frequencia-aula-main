@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coordenação - Polling</title>
+    <link rel="stylesheet" href="/assets/css/styles.css">
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <h1>📡 Coordenação - Polling</h1>
+            <p>Visualização com atualização por Pooling (a cada 3 segundos)</p>
+        </div>
+    </header>
+
+    <nav>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/professor">Professor</a></li>
+            <li><a href="/coordenacao-ws">WebSocket</a></li>
+            <li><a href="/coordenacao-long">Long Polling</a></li>
+            <li><a href="/coordenacao-pooling" style="background-color: #3498db; color: white;">Pooling</a></li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        <section>
+            <div class="connection-status">
+                <span class="status-indicator"></span>
+                <span>Sincronizando com servidor (a cada 3 segundos)...</span>
+            </div>
+
+            <div class="info-box">
+                <strong>🔄 Polling</strong>
+                <p>Este método faz requisições periódicas ao servidor para buscar atualizações.</p>
+                <small>Atualização a cada 3 segundos</small>
+            </div>
+
+            <h2>Presença da Aula de Hoje</h2>
+            <div id="lista"></div>
+        </section>
+    </main>
+
+    <footer>
+        <p><strong>Registro de Frequência</strong> | Coordenação - Polling</p>
+        <p>© 2026 - Sistema de Gerenciamento de Frequências</p>
+    </footer>
+
+    <script>
+        async function atualizar() {
+            try {
+                const res = await fetch("/diario");
+                const diario = await res.json();
+
+                const dataHoje = new Date().toISOString().split("T")[0];
+                const aula = diario.aulas ? diario.aulas.find(a => a.data === dataHoje) : null;
+
+                const lista = document.getElementById("lista");
+                lista.innerHTML = "";
+
+                if (!aula) {
+                    lista.innerHTML = `
+                        <div class="empty-state">
+                            <h3>📭 Nenhuma aula criada hoje</h3>
+                            <p>Aguardando criação de aula...</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                diario.alunos.forEach(aluno => {
+                    const statusValue = aula.presencas[aluno.matricula];
+                    let status = "❓ Não marcado";
+                    let statusClass = "nao-marcado";
+
+                    if (statusValue === "Presente") {
+                        status = "✓ Presente";
+                        statusClass = "presente";
+                    } else if (statusValue === "Ausente") {
+                        status = "✗ Ausente";
+                        statusClass = "ausente";
+                    }
+
+                    lista.innerHTML += `
+                        <div class="aluno-item">
+                            <div class="aluno-nome">${aluno.nome}</div>
+                            <span class="aluno-status ${statusClass}">${status}</span>
+                        </div>
+                    `;
+                });
+            } catch (error) {
+                console.error("Erro ao atualizar:", error);
+            }
+        }
+
+        atualizar();
+        setInterval(atualizar, 3000);
+    </script>
+</body>
+
+</html>
